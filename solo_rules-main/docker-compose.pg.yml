@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 开发数据库（仅数据库容器，前后端本地跑）
+  # 使用 pgvector 镜像以支持向量数据库功能
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: solo-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_USER: postgres
+      POSTGRES_DB: app_db
+    command: >-
+      -c shared_buffers=256MB
+      -c max_connections=200
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      # 如需初始化SQL，取消下一行注释并将脚本放到 ./init/postgres/
+      # - ./init/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1 -p 5432"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - solo-db-net
+
+volumes:
+  pg_data:
+
+networks:
+  solo-db-net:
+    driver: bridge

@@ -1,0 +1,191 @@
+@echo off
+setlocal enabledelayedexpansion
+cd /d "%~dp0"
+
+:: Remove trailing backslash from path
+set "CURRENT_DIR=%~dp0"
+if "%CURRENT_DIR:~-1%"=="\" set "CURRENT_DIR=%CURRENT_DIR:~0,-1%"
+set "EXE_PATH=%CURRENT_DIR%\{{EXE_NAME}}.exe"
+set "SERVICE_NAME={{EXE_NAME}}Service"
+set "NSSM_PATH=%CURRENT_DIR%\nssm.exe"
+
+:menu
+cls
+echo ========================================
+echo   Windows Service Management
+echo ========================================
+echo.
+echo   EXE: {{EXE_NAME}}.exe
+echo   Service: %SERVICE_NAME%
+echo.
+
+:: Check admin rights
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo   [!] Please run as Administrator
+    echo.
+    pause
+    exit /b 1
+)
+
+:: Check NSSM
+if exist "%NSSM_PATH%" (
+    echo   [OK] NSSM ready
+) else (
+    echo   [!] NSSM not found - Please download first [1]
+)
+
+:: Check service status
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% equ 0 (
+    for /f "tokens=3,4" %%a in ('sc query %SERVICE_NAME% ^| findstr STATE') do (
+        if "%%a"=="4" (
+            echo   [OK] Service status: RUNNING
+        ) else if "%%a"=="1" (
+            echo   [--] Service status: STOPPED
+        ) else (
+            echo   [..] Service status: %%a %%b
+        )
+    )
+) else (
+    echo   [--] Service status: NOT INSTALLED
+)
+
+echo.
+echo ----------------------------------------
+echo   [1] Download NSSM (first time only)
+echo   [2] Install Service
+echo   [3] Start Service
+echo   [4] Stop Service
+echo   [5] Uninstall Service
+echo   [6] View Service Status
+echo   [0] Exit
+echo ----------------------------------------
+echo.
+set /p choice=Select option: 
+
+if "%choice%"=="1" goto download_nssm
+if "%choice%"=="2" goto install_service
+if "%choice%"=="3" goto start_service
+if "%choice%"=="4" goto stop_service
+if "%choice%"=="5" goto uninstall_service
+if "%choice%"=="6" goto view_status
+if "%choice%"=="0" goto end
+goto menu
+
+:download_nssm
+echo.
+echo Downloading NSSM...
+powershell -Command "cd '%CURRENT_DIR%'; Invoke-WebRequest -Uri 'https://nssm.cc/release/nssm-2.24.zip' -OutFile 'nssm.zip'; Expand-Archive 'nssm.zip' -DestinationPath 'nssm_temp' -Force; Copy-Item 'nssm_temp\nssm-2.24\win64\nssm.exe' '.'; Remove-Item -Recurse -Force 'nssm_temp','nssm.zip'"
+if exist "%NSSM_PATH%" (
+    echo [OK] NSSM downloaded successfully
+) else (
+    echo [!] Download failed, please check network
+)
+pause
+goto menu
+
+:install_service
+echo.
+if not exist "%NSSM_PATH%" (
+    echo [!] Please download NSSM first [1]
+    pause
+    goto menu
+)
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% equ 0 (
+    echo [!] Service already installed
+    pause
+    goto menu
+)
+echo Installing service...
+"%NSSM_PATH%" install %SERVICE_NAME% "%EXE_PATH%"
+"%NSSM_PATH%" set %SERVICE_NAME% AppDirectory "%CURRENT_DIR%"
+"%NSSM_PATH%" set %SERVICE_NAME% Start SERVICE_AUTO_START
+"%NSSM_PATH%" set %SERVICE_NAME% AppStdout "%CURRENT_DIR%\logs\service-out.log"
+"%NSSM_PATH%" set %SERVICE_NAME% AppStderr "%CURRENT_DIR%\logs\service-err.log"
+"%NSSM_PATH%" set %SERVICE_NAME% AppRotateFiles 1
+"%NSSM_PATH%" set %SERVICE_NAME% AppRotateBytes 10485760
+echo [OK] Service installed (auto-start enabled)
+pause
+goto menu
+
+:start_service
+echo.
+if not exist "%NSSM_PATH%" (
+    echo [!] Please download NSSM first [1]
+    pause
+    goto menu
+)
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [!] Service not installed, please install first [2]
+    pause
+    goto menu
+)
+echo Starting service...
+"%NSSM_PATH%" start %SERVICE_NAME%
+timeout /t 2 >nul
+sc query %SERVICE_NAME% | findstr "RUNNING" >nul
+if %errorlevel% equ 0 (
+    echo [OK] Service started
+) else (
+    echo [!] Start may have failed, check logs/service-err.log
+)
+pause
+goto menu
+
+:stop_service
+echo.
+if not exist "%NSSM_PATH%" (
+    echo [!] Please download NSSM first [1]
+    pause
+    goto menu
+)
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [!] Service not installed
+    pause
+    goto menu
+)
+echo Stopping service...
+"%NSSM_PATH%" stop %SERVICE_NAME%
+timeout /t 2 >nul
+echo [OK] Service stopped
+pause
+goto menu
+
+:uninstall_service
+echo.
+if not exist "%NSSM_PATH%" (
+    echo [!] Please download NSSM first [1]
+    pause
+    goto menu
+)
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [!] Service not installed
+    pause
+    goto menu
+)
+echo Stopping and removing service...
+"%NSSM_PATH%" stop %SERVICE_NAME% >nul 2>&1
+"%NSSM_PATH%" remove %SERVICE_NAME% confirm
+echo [OK] Service uninstalled
+pause
+goto menu
+
+:view_status
+echo.
+sc query %SERVICE_NAME% >nul 2>&1
+if %errorlevel% neq 0 (
+    echo Service not installed
+) else (
+    sc query %SERVICE_NAME%
+)
+echo.
+pause
+goto menu
+
+:end
+endlocal

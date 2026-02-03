@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # MySQL 开发数据库（仅数据库容器，前后端本地跑）
+  mysql:
+    image: mysql:8.0
+    container_name: solo-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: app_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: password
+      MYSQL_ROOT_HOST: '%'
+    command: >-
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # 如需初始化SQL，取消下一行注释并将脚本放到 ./init/mysql/
+      # - ./init/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-ppassword"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - solo-db-net
+
+volumes:
+  mysql_data:
+
+networks:
+  solo-db-net:
+    driver: bridge

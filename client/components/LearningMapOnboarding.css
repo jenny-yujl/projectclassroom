@@ -1,0 +1,129 @@
+.learning-map-onboarding {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 40px 20px;
+}
+
+.welcome-phase {
+  max-width: 1200px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.welcome-header {
+  color: white;
+  margin-bottom: 60px;
+}
+
+.welcome-header h1 {
+  font-size: 48px;
+  font-weight: bold;
+  margin-bottom: 16px;
+}
+
+.welcome-header p {
+  font-size: 20px;
+  opacity: 0.9;
+}
+
+.entry-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.option-card {
+  background: white;
+  border-radius: 16px;
+  padding: 40px 32px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.option-card:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+.option-card.recommended {
+  border: 3px solid #1890ff;
+}
+
+.option-card .option-icon {
+  margin-bottom: 24px;
+}
+
+.option-card h3 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #262626;
+}
+
+.option-card p {
+  font-size: 16px;
+  color: #8c8c8c;
+  margin: 0;
+}
+
+.option-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #1890ff;
+  color: white;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.generating-phase,
+.done-phase {
+  max-width: 600px;
+  margin: 100px auto;
+  text-align: center;
+  background: white;
+  border-radius: 16px;
+  padding: 60px 40px;
+}
+
+.generating-animation h2,
+.done-phase h2 {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 24px 0 12px;
+  color: #262626;
+}
+
+.generating-animation p,
+.done-phase p {
+  font-size: 16px;
+  color: #8c8c8c;
+  margin-bottom: 32px;
+}
+
+.spinner {
+  width: 60px;
+  height: 60px;
+  border: 6px solid #f0f0f0;
+  border-top-color: #1890ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 24px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.success-icon {
+  font-size: 80px;
+  margin-bottom: 16px;
+}
